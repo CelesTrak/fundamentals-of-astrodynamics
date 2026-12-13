@@ -260,6 +260,10 @@ class SGP4:
                 deltamin (float): Time step in minutes
                 r_init (np.ndarray): Initial position vector in TEME frame in km
                 v_init (np.ndarray): Initial velocity vector in TEME frame in km/s
+
+        Raises:
+            ValueError: If the ephemeris type (column 63 of line 1) is not 0, e.g.
+                        an SGP4-XP element set (type 4)
         """
         # Constants
         xpdotp = const.DAY2MIN / const.TWOPI  # rev/day / rad/min
@@ -278,7 +282,16 @@ class SGP4:
         # Start one column early to include the sign moved there by preprocess_tle
         self.satrec.nddot = float(tle_line1[43:50]) * 10 ** int(tle_line1[50:52])
         self.satrec.bstar = float(tle_line1[52:59]) * 10 ** int(tle_line1[59:61])
+        self.satrec.ephtype = int(tle_line1[62])
         self.satrec.elnum = int(tle_line1[64:68])
+
+        # SGP4 only handles ephemeris type 0 (a blank is set to 0 in preprocess_tle);
+        # e.g. type 4 is an SGP4-XP element set, which SGP4 would propagate wrongly
+        if self.satrec.ephtype != 0:
+            raise ValueError(
+                f"Unsupported ephemeris type {self.satrec.ephtype} for satellite "
+                f"{self.satrec.satnum_str}: SGP4 requires type 0 (type 4 is SGP4-XP)"
+            )
 
         # Parse the second line
         self.satrec.inclo = np.radians(float(tle_line2[8:16].strip()))
