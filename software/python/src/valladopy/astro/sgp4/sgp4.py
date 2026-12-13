@@ -129,7 +129,8 @@ class SGP4:
         for j in range(10, 16):
             if tle_line1[j] == " ":
                 tle_line1[j] = "_"
-        if tle_line1[44] == " ":
+        # Move the nddot sign one column left to make room for the decimal point
+        if tle_line1[44] != " ":
             tle_line1[43] = tle_line1[44]
         tle_line1[44] = "."
         if tle_line1[7] == " ":
@@ -274,8 +275,9 @@ class SGP4:
         self.satrec.epochyr = int(tle_line1[18:20])
         self.satrec.epochdays = float(tle_line1[20:32])
         self.satrec.ndot = float(tle_line1[33:43])
-        self.satrec.nddot = float(tle_line1[44:50]) * 10 ** int(tle_line1[50:52])
-        self.satrec.bstar = float(tle_line1[53:59]) * 10 ** int(tle_line1[59:61])
+        # Start one column early to include the sign moved there by preprocess_tle
+        self.satrec.nddot = float(tle_line1[43:50]) * 10 ** int(tle_line1[50:52])
+        self.satrec.bstar = float(tle_line1[52:59]) * 10 ** int(tle_line1[59:61])
         self.satrec.elnum = int(tle_line1[64:68])
 
         # Parse the second line
@@ -288,7 +290,7 @@ class SGP4:
         self.satrec.revnum = int(tle_line2[63:68].strip())
 
         # Convert epoch year to full year
-        year = self.satrec.epochyr + 2000 if self.satrec.epochyr < 57 else 1900
+        year = self.satrec.epochyr + (2000 if self.satrec.epochyr < 57 else 1900)
 
         # Adjust ndot and nddot units
         self.satrec.ndot /= xpdotp * const.DAY2MIN  # rad/min^2
@@ -718,8 +720,11 @@ class SGP4:
 
         # Check if deep space application
         if self.use_deep_space:
-            # Update orbital elements
-            self.ds.set_mean_elems(em=em, inclm=inclm, nm=nm)
+            # Update orbital elements (dspace needs the current argpm, mm and nodem
+            # too, or it propagates from the values stored at initialization)
+            self.ds.set_mean_elems(
+                em=em, argpm=argpm, inclm=inclm, mm=mm, nodem=nodem, nm=nm
+            )
 
             # Add deep space contributions to mean elements for perturbing 3rd body
             self.ds.dspace(self.satrec, t, self.sgp4init_out.gsto)
@@ -746,10 +751,12 @@ class SGP4:
         em = max(em, 1e-6)
         mm += self.satrec.no * templ
         xlm = mm + argpm + nodem
-        nodem = math.remainder(nodem, const.TWOPI)
-        argpm = math.remainder(argpm, const.TWOPI)
-        xlm = math.remainder(xlm, const.TWOPI)
-        mm = math.remainder(xlm - argpm - nodem, const.TWOPI)
+        # fmod (sign of the input), not remainder: nodem feeds the low-inclination
+        # branch of dpper, which uses it linearly
+        nodem = math.fmod(nodem, const.TWOPI)
+        argpm = math.fmod(argpm, const.TWOPI)
+        xlm = math.fmod(xlm, const.TWOPI)
+        mm = math.fmod(xlm - argpm - nodem, const.TWOPI)
 
         return nm, em, inclm, nodem, argpm, mm, am, templ
 

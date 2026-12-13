@@ -362,3 +362,79 @@ def test_propagate(
     # Check results
     assert custom_allclose(r, r_expected)
     assert custom_allclose(v, v_expected)
+
+
+# Expected positions are from the published verification output
+# (software/matlab/SGP4/tmatverDec2015.out, AFSPC mode) for TLEs in
+# datalib/SGP4-VER.TLE
+@pytest.mark.parametrize(
+    "tle_line1, tle_line2, t, r_expected",
+    [
+        # 12-hour resonant (Molniya), at epoch and two days out
+        (
+            "1 08195U 75081A   06176.33215444  .00000099  00000-0  11873-3 0   813",
+            "2 08195  64.1586 279.0717 6877146 264.7651  20.2257  2.00491383225656",
+            0,
+            [2349.89483350, -14785.93811562, 0.02119378],
+        ),
+        (
+            "1 08195U 75081A   06176.33215444  .00000099  00000-0  11873-3 0   813",
+            "2 08195  64.1586 279.0717 6877146 264.7651  20.2257  2.00491383225656",
+            2880,
+            [3417.20931586, -16038.79510665, 1894.74934058],
+        ),
+        # 12-hour resonant with a negative BSTAR
+        (
+            "1 21897U 92011A   06176.02341244 -.00001273  00000-0 -13525-3 0  3044",
+            "2 21897  62.1749 198.0096 7421690 253.0462  20.1561  2.01269994104880",
+            2880,
+            [-17246.31075678, -7890.72601508, 4315.39410307],
+        ),
+        # Non-resonant, low inclination (Lyddane branch of dpper)
+        (
+            "1 23599U 95029B   06171.76535463  .00085586  12891-6  12956-2 0  2905",
+            "2 23599   6.9327   0.2849 5782022 274.4436  25.2425  4.47796565123555",
+            720,
+            [7141.24742526, 20538.97115158, 2501.18059966],
+        ),
+    ],
+)
+def test_propagate_deep_space(tle_line1, tle_line2, t, r_expected):
+    sgp4_obj = sgp4.SGP4(wgs_model=WGSModel.WGS_72)
+    sgp4_obj.twoline2rv(tle_line1, tle_line2)
+
+    r, _ = sgp4_obj.propagate(t)
+
+    # Reference values are given to 1e-8 km
+    assert np.allclose(r, r_expected, rtol=0, atol=1e-6)
+
+
+def test_twoline2rv_negative_bstar_nddot():
+    sgp4_obj = sgp4.SGP4(wgs_model=WGSModel.WGS_72)
+
+    # Negative nddot field (-30915-6), stored in rad/min^3
+    sgp4_obj.twoline2rv(
+        "1 16925U 86065D   06151.67415771  .02550794 -30915-6  18784-3 0  4486",
+        "2 16925  62.0906 295.0239 5596327 245.1593  47.9690  4.88511875148616",
+    )
+    xpdotp = 1440 / (2 * np.pi)
+    assert custom_isclose(sgp4_obj.satrec.nddot, -0.30915e-6 / (xpdotp * 1440**2))
+
+    # Negative BSTAR field (-13525-3)
+    sgp4_obj.twoline2rv(
+        "1 21897U 92011A   06176.02341244 -.00001273  00000-0 -13525-3 0  3044",
+        "2 21897  62.1749 198.0096 7421690 253.0462  20.1561  2.01269994104880",
+    )
+    assert custom_isclose(sgp4_obj.satrec.bstar, -0.13525e-3)
+
+
+def test_twoline2rv_epoch_before_2000():
+    sgp4_obj = sgp4.SGP4(wgs_model=WGSModel.WGS_72)
+
+    # Two-digit epoch years 57-99 are 1957-1999 (here 1980, day 275.98708465)
+    sgp4_obj.twoline2rv(
+        "1 88888U          80275.98708465  .00073094  13844-3  66816-4 0    87",
+        "2 88888  72.8435 115.9689 0086731  52.6988 110.5714 16.05824518  1058",
+    )
+    jd = sgp4_obj.satrec.jdsatepoch + sgp4_obj.satrec.jdsatepochf
+    assert np.isclose(jd, 2444514.48708465, rtol=0, atol=1e-6)
