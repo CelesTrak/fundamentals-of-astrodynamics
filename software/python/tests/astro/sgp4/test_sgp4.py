@@ -116,6 +116,33 @@ def test_decode_alpha5_satnum_bad(satnum_str):
 
 
 @pytest.mark.parametrize(
+    "ephtype, accepted",
+    [
+        ("0", True),
+        (" ", True),  # blank is treated as 0
+        ("2", False),
+        ("4", False),  # SGP4-XP element set
+    ],
+)
+def test_twoline2rv_ephtype(ephtype, accepted):
+    # Initialize SGP4 class
+    sgp4_obj = sgp4.SGP4(wgs_model=WGSModel.WGS_72)
+
+    # Inputs: ephemeris type is column 63 of line 1 (from datalib/SGP4-VER.TLE)
+    tle_line1 = "1 20413U 83020D   05363.79166667  .00000000  00000-0  00000+0 0  7041"
+    tle_line1 = tle_line1[:62] + ephtype + tle_line1[63:]
+    tle_line2 = "2 20413  12.3514 187.4253 7864447 196.3027 356.5478  0.24690082  7978"
+
+    # Call method
+    if accepted:
+        sgp4_obj.twoline2rv(tle_line1, tle_line2)
+        assert sgp4_obj.satrec.ephtype == 0
+    else:
+        with pytest.raises(ValueError, match="ephemeris type"):
+            sgp4_obj.twoline2rv(tle_line1, tle_line2)
+
+
+@pytest.mark.parametrize(
     "typerun, startmfe_exp, stopmfe_exp, deltamin_exp",
     [
         (sgp4.TypeRun.Catalog, -1440, 1440, 20),

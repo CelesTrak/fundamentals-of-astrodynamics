@@ -69,6 +69,7 @@ class SatRec(BaseModel):
     epochdays: float = 0.0
     ndot: float = 0.0
     nddot: float = 0.0
+    ephtype: int = 0
     elnum: int = 0
     revnum: int = 0
     no_kozai: float = 0.0
