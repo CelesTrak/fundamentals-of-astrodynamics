@@ -489,7 +489,8 @@ class DeepSpace:
         betdp += dbet
 
         # SGP4 fix for AFSPC-written intrinsic functions
-        self.nodep = np.remainder(self.nodep, const.TWOPI)
+        # fmod (sign of the input), not remainder: nodep is used linearly below
+        self.nodep = np.fmod(self.nodep, const.TWOPI)
         if self.nodep < 0 and self.use_afspc_mode:
             self.nodep += const.TWOPI
 
@@ -745,8 +746,9 @@ class DeepSpace:
         out.nodem = nodem + out.dnodt * satrec.t
         out.mm = mm + out.dmdt * satrec.t
 
-        # Return if no resonance
+        # Return if no resonance (store the output first; dspace needs it)
         if out.irez == 0:
+            self.dsinit_out = out
             return out
 
         aonv = (out.nm / xke) ** x2o3
