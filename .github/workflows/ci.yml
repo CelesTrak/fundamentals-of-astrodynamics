@@ -48,3 +48,31 @@ jobs:
         pip install pytest==8.1.1 pytest-cov==5.0.0
         python3 -m pytest -v --cov --disable-warnings tests/
         flake8 --statistics
+
+  # The other Python versions the package supports (see pyproject.toml). Kept as
+  # a separate job so the "Build and Test" check above keeps its name.
+  other-pythons:
+    name: Test (Python ${{ matrix.python-version }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ['3.11', '3.13']
+
+    steps:
+    - name: Checkout repository
+      uses: actions/checkout@v4
+      with:
+        ref: ${{ github.event.pull_request.head.sha || github.sha }}
+
+    - name: Set up Python
+      uses: actions/setup-python@v5
+      with:
+        python-version: ${{ matrix.python-version }}
+
+    - name: Install and test
+      run: |
+        cd software/python
+        pip install -e .
+        pip install pytest==8.1.1
+        python3 -m pytest --disable-warnings tests/
