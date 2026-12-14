@@ -465,3 +465,54 @@ def test_twoline2rv_epoch_before_2000():
     )
     jd = sgp4_obj.satrec.jdsatepoch + sgp4_obj.satrec.jdsatepochf
     assert np.isclose(jd, 2444514.48708465, rtol=0, atol=1e-6)
+
+
+# Error cases from datalib/SGP4-VER.TLE, at the time each one first fails
+@pytest.mark.parametrize(
+    "tle_line1, tle_line2, t, error",
+    [
+        (
+            "1 22312U 93002D   06094.46235912  .99999999  81888-5  49949-3 0  3953",
+            "2 22312  62.1486  77.4698 0308723 267.9229  88.7392 15.95744531 98783",
+            494.2028672,
+            sgp4.PropagationError.INVALID_ELEMENTS,
+        ),
+        (
+            "1 33334U 78066F   06174.85818871  .00000620  00000-0  10000-3 0  6809",
+            "2 33334  68.4714 236.1303 5602877 123.7484 302.5767  0.00001000 67521",
+            0,
+            sgp4.PropagationError.ECCENTRICITY_OUT_OF_RANGE,
+        ),
+        (
+            "1 33333U 05037B   05333.02012661  .25992681  00000-0  24476-3 0  1534",
+            "2 33333  96.4736 157.9986 9950000 244.0492 110.6523  4.00004038 10708",
+            25,
+            sgp4.PropagationError.NEGATIVE_SEMILATUS_RECTUM,
+        ),
+    ],
+)
+def test_propagate_stops_at_first_error(tle_line1, tle_line2, t, error):
+    sgp4_obj = sgp4.SGP4(wgs_model=WGSModel.WGS_72)
+    sgp4_obj.twoline2rv(tle_line1, tle_line2)
+
+    r, v = sgp4_obj.propagate(t)
+
+    # The first error is kept (not overwritten by a later check), and no state is
+    # returned
+    assert sgp4_obj.satrec.error == error
+    assert np.all(np.isnan(r)) and np.all(np.isnan(v))
+
+
+def test_propagate_decay():
+    sgp4_obj = sgp4.SGP4(wgs_model=WGSModel.WGS_72)
+    sgp4_obj.twoline2rv(
+        "1 28872U 05037B   05333.02012661  .25992681  00000-0  24476-3 0  1534",
+        "2 28872  96.4736 157.9986 0303955 244.0492 110.6523 16.46015938 10708",
+    )
+
+    r, v = sgp4_obj.propagate(55)
+
+    # Decay is flagged (code 6), but r and v are still computed
+    assert sgp4_obj.satrec.error == sgp4.PropagationError.ORBITAL_DECAY
+    assert sgp4_obj.satrec.error.value == 6
+    assert np.all(np.isfinite(r)) and np.all(np.isfinite(v))

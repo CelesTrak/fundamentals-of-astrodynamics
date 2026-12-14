@@ -66,7 +66,7 @@ class PropagationError(Enum):
     NEGATIVE_MEAN_MOTION = 2
     ECCENTRICITY_OUT_OF_RANGE = 3
     NEGATIVE_SEMILATUS_RECTUM = 4
-    ORBITAL_DECAY = 5
+    ORBITAL_DECAY = 6  # 5 (sub-orbital epoch elements) is no longer used
 
 
 class SGP4:
@@ -745,10 +745,12 @@ class SGP4:
             # Unpack updated values directly from `dsinit_out`
             em, inclm, nodem, argpm, nm, mm = self.ds.get_mean_elems()
 
-        # Check if mean motion is less than zero
+        # Check if mean motion is less than zero (return right away so a later check
+        # can't overwrite the error; `propagate` stops on it)
         if nm <= 0:
             logger.error("Mean motion is less than zero!")
             self.satrec.error = PropagationError.NEGATIVE_MEAN_MOTION
+            return nm, em, inclm, nodem, argpm, mm, np.nan, templ
 
         # Compute some orbital elements
         am = (self.grav_const.xke / nm) ** self.x2o3 * tempa**2
@@ -759,6 +761,7 @@ class SGP4:
         if (em >= 1) or (em < -0.001) or (am < 0.95):
             logger.error("Mean elements are out of range!")
             self.satrec.error = PropagationError.INVALID_ELEMENTS
+            return nm, em, inclm, nodem, argpm, mm, am, templ
 
         # Update mean elements
         em = max(em, 1e-6)
@@ -916,18 +919,18 @@ class SGP4:
                 r (np.ndarray): Position vector in TEME frame in km
                 v (np.ndarray): Velocity vector in TEME frame in km/s
 
-        Return codes for `satrec.error` (non-zero indicates an error)
+        Return codes for `satrec.error` (None if no error)
             1 - Mean elements, ecc >= 1.0 or ecc < -0.001 or a < 0.95 er
             2 - Mean motion < 0.0
             3 - Pert elements, ecc < 0.0  or  ecc > 1.0
             4 - Semi-latus rectum < 0.0
-            5 - Satellite has decayed
+            6 - Satellite has decayed
 
-        TODO:
-            - Decide whether to return early if `satrec.error` is non-zero
+        Propagation stops at the first error (codes 1-4), and r and v are returned as
+        NaN. For a decayed satellite (6), r and v are still computed.
         """
-        # Initialize position and velocity vectors
-        r, v = np.zeros(3), np.zeros(3)
+        # Position and velocity returned when propagation stops on an error
+        r_nan, v_nan = np.full(3, np.nan), np.full(3, np.nan)
 
         # Compute vkmpersec
         vkmpersec = self.grav_const.radiusearthkm * self.grav_const.xke / const.MIN2SEC
@@ -937,11 +940,15 @@ class SGP4:
 
         # Update for secular gravity and atmospheric drag
         nm, em, inclm, nodem, argpm, mm, am, templ = self._apply_secular_gravity_drag(t)
+        if self.satrec.error:
+            return r_nan, v_nan
 
         # Add lunar-solar periodics
         axnl, aynl, xl, xincp, nodep, sinip, cosip = self._compute_long_periodics(
             t, em, inclm, nodem, argpm, mm, am, tol
         )
+        if self.satrec.error:
+            return r_nan, v_nan
 
         # Solve Kepler's equation
         sineo1, coseo1 = self._solve_keplers_equation(
@@ -956,7 +963,7 @@ class SGP4:
         if pl < 0:
             logger.error("Semi-latus rectum is negative!")
             self.satrec.error = PropagationError.NEGATIVE_SEMILATUS_RECTUM
-            return r, v
+            return r_nan, v_nan
 
         # Compute short period periodics
         mrt, su, xnode, xinc, mvt, rvdot = self._compute_short_periodics(
