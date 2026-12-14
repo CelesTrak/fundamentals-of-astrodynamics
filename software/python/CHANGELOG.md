@@ -1,5 +1,16 @@
 # Changelog
 
+## [0.5.0] - 2026-12-13
+- SGP4 bugfixes:
+  - Deep-space objects (period of 225 minutes or more) now propagate correctly; previously their positions were wrong, and non-resonant orbits raised an error
+  - Negative BSTAR and second-derivative-of-mean-motion values are now read with their sign
+  - TLE epochs from 1957-1999 are no longer placed in 1900
+- SGP4 now rejects TLEs whose ephemeris type is not 0, such as SGP4-XP element sets ([Issue #183](https://github.com/CelesTrak/fundamentals-of-astrodynamics/issues/183))
+- SGP4 now handles Alpha-5 satellite numbers (previously these raised an error)
+- `coe2rv` and `rv2coe` accept an optional gravitational parameter `mu`, for use with any celestial body ([Issue #158](https://github.com/CelesTrak/fundamentals-of-astrodynamics/issues/158))
+- Small fix in the initial guess for moon rise/set times
+- Support for NumPy 2.x and Python 3.11-3.13; dependency version pins relaxed
+
 ## [0.4.1] - 2025-09-22
 - Minor update in sun ecliptic parameters
 

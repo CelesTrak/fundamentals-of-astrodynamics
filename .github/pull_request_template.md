@@ -1,24 +1,21 @@
 ## Summary
 
-<!-- Describe what this PR does and why. -->
+<!-- What does this change, and why? A few sentences or bullets is plenty. -->
 
-Closes #<!-- issue number — required -->
-
-## Changes
-
-<!-- List the key changes. Be specific enough that a reviewer knows where to look. -->
-
--
+<!-- If there's an issue, link it: "Closes #123" closes it when this merges;
+     "Addresses #123" links it without closing (e.g. when the issue covers
+     other languages too). -->
 
 ## Testing
 
-<!-- Describe how you verified the changes are correct. -->
+<!-- How did you check this is correct?
 
-- [ ] All existing tests pass: `python -m pytest -v --disable-warnings tests/`
-- [ ] New tests added for new or changed functionality
-- [ ] Black formatting passes: `black --check --skip-magic-trailing-comma .`
-- [ ] Flake8 linting passes: `flake8 --statistics .`
-- [ ] Validated against a Vallado (2022) example (if applicable — note the example number below)
+     Python tests, Black and Flake8 run automatically in CI.
+     CI does NOT build or run C++, C#, MATLAB or Fortran: for those, say what
+     you ran and what you compared the results against (e.g. a Vallado (2022)
+     example number, or reference output such as SGP4-VER.TLE). -->
+
+- [ ] Added or updated tests (Python changes)
 
 ## Language(s) Affected
 
@@ -29,6 +26,4 @@ Closes #<!-- issue number — required -->
 - [ ] Fortran
 - [ ] Documentation only
 
-## Notes for Reviewers
-
-<!-- Anything you'd like reviewers to pay particular attention to? -->
+<!-- Optional: anything reviewers should look at closely. -->

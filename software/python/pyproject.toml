@@ -4,13 +4,14 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "valladopy"
-version = "0.4.1"
+version = "0.5.0"
 description = "Routines from Fundamentals of Astrodynamics and Applications by David Vallado"
 readme = { file = "PYPI_DESCRIPTION.md", content-type = "text/markdown" }
 authors = [{name = "David Vallado", email = "davallado@gmail.com"}]
 license = {text = "AGPL-3.0"}
+requires-python = ">=3.11"
 dependencies = [
-    "numpy>=1.26,<2.1",
+    "numpy>=1.26,<3",
     "pydantic>=2.9,<3",
     "scipy>=1.13,<2.0",
 ]
@@ -25,7 +26,6 @@ classifiers = [
 
 [project.urls]
 "Source Code" = "https://github.com/CelesTrak/fundamentals-of-astrodynamics/tree/main/software/python"
-Documentation = "https://REPLACE_ME_WITH_GITHUB_PAGES_OR_READ_THE_DOCS"
 
 [tool.black]
 target-version = ['py311', 'py312', 'py313']
