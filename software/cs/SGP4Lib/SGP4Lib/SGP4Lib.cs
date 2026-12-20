@@ -2285,6 +2285,8 @@ namespace SGP4Methods
         *                  satellite number field is not valid
         *                  satrec.error is 8, likewise, if either line does not fit
         *                  the tle layout
+        *                  satrec.error is 9, likewise, if the ephemeris type is
+        *                  not 0
         *
         *  coupling      :
         *    getgravconst-
@@ -2396,13 +2398,25 @@ namespace SGP4Methods
                 ibexp = 0;
             }
             // sgp4fix note that the ephtype must be 0 for SGP4. SGP4-XP uses 4.
+            // a blank ephemeris type is read as 0
             try
             {
-                satrec.ephtype = Convert.ToInt16(linedata[12]);
+                if (linedata[12].Trim().Length == 0)
+                    satrec.ephtype = 0;
+                else
+                    satrec.ephtype = Convert.ToInt16(linedata[12]);
             }
             catch
             {
                 satrec.ephtype = -1;
+            }
+
+            // sgp4fix refuse any ephemeris type other than 0. SGP4-XP uses 4, and its
+            // elements can't be propagated with SGP4
+            if (satrec.ephtype != 0)
+            {
+                satrec.error = 9;
+                return;
             }
             satrec.elnum = Convert.ToInt16(linedata[13]);
 
