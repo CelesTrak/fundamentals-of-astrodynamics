@@ -275,9 +275,9 @@ namespace MSIS_Vers {
 		double z, za, zg2, dta, t1, t2, densu1,
 			zgdif, zg, z1, yd1, yd2, y, y2out[6], glb, gamma,
 			expl, densa, gamm, tt, ta, z2, x;
-		static double  yi, xs[6], ys[6];
+		double  yi, xs[6], ys[6];
 		int k;
-		static int mn;
+		int mn;
 
 		//        dimension zn1(mn1),tn1(mn1)
 
