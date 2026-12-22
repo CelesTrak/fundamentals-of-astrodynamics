@@ -42,6 +42,8 @@
 %     satrec      - structure containing all the sgp4 satellite information
 %                   satrec.error is 7 and nothing else is parsed if the
 %                   satellite number field is not valid
+%                   satrec.error is 9, likewise, if the ephemeris type is
+%                   not 0
 %
 %   coupling      :
 %     getgravconst
@@ -150,7 +152,15 @@ function [startmfe, stopmfe, deltamin, satrec] = twoline2rv(longstr1, longstr2, 
     nexp = str2num(longstr1(51:52));
     satrec.bstar = str2num(longstr1(53:59));
     ibexp = str2num(longstr1(60:61));
-    satrec.ephtype = str2num(longstr1(63));
+    % sgp4fix refuse any ephemeris type other than 0 (blank is read as 0).
+    % SGP4-XP uses 4, and its elements can't be propagated with SGP4
+    if ((longstr1(63) == ' ') || (longstr1(63) == '0'))
+        satrec.ephtype = 0;
+    else
+        satrec.ephtype = str2double(longstr1(63));
+        satrec.error = 9;
+        return;
+    end
     satrec.elnum = str2num(longstr1(65:68));
 
     % sgp4fix note that the ephtype must be 0 for SGP4. SGP4-XP uses 4.

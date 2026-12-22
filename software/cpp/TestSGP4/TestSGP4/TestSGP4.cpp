@@ -216,9 +216,11 @@ int _tmain(int argc, _TCHAR* argv[])
 			// satellite number field is not valid, so check before propagating
 			if (satrec.error == 7)
 				printf(" invalid satellite number field, tle skipped: %s\n", satrec.satnumStr);
+			if (satrec.error == 9)
+				printf(" ephemeris type is not 0, tle skipped: %s\n", satrec.satnumStr);
 
 			// sgp4fix note that the ephtype must be 0 for SGP4. SGP4-XP uses 4.
-			if ((satrec.error != 7) && (satrec.ephtype == 0))
+			if ((satrec.error != 7) && (satrec.error != 9) && (satrec.ephtype == 0))
 			{
 				fprintf(outfile, "%s xx\n", satrec.satnumStr);
 				printf(" %s\n", satrec.satnumStr);

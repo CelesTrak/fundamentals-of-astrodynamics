@@ -2148,6 +2148,8 @@ namespace SGP4Funcs
 	*    satrec      - structure containing all the sgp4 satellite information
 	*                  satrec.error is 7 and nothing else is parsed if the
 	*                  satellite number field is not valid
+	*                  satrec.error is 9, likewise, if the ephemeris type is
+	*                  not 0
 	*
 	*  coupling      :
 	*    getgravconst-
@@ -2234,6 +2236,14 @@ namespace SGP4Funcs
 		if (!decodealpha5_SGP4(satrec.satnumStr, satrec.satnum))
 		{
 			satrec.error = 7;
+			return;
+		}
+
+		// sgp4fix refuse any ephemeris type other than 0 (blank is read as 0).
+		// SGP4-XP uses 4, and its elements can't be propagated with SGP4
+		if (longstr1[62] != '0')
+		{
+			satrec.error = 9;
 			return;
 		}
 

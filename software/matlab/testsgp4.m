@@ -128,9 +128,12 @@
             if (satrec.error == 7)
                 fprintf(1, ' invalid satellite number field, tle skipped: %s\n', satrec.satnumStr);
             end
+            if (satrec.error == 9)
+                fprintf(1, ' ephemeris type is not 0, tle skipped: %s\n', satrec.satnumStr);
+            end
 
             % sgp4fix note that the ephtype must be 0 for SGP4. SGP4-XP uses 4.
-            if ((satrec.error ~= 7) && (satrec.ephtype == 0))
+            if (~ismember(satrec.error, [7 9]) && (satrec.ephtype == 0))
 
                 fprintf(outfile, '%d xx\n', satrec.satnumStr);
                 fprintf(1,' %d\n', satrec.satnumStr);
