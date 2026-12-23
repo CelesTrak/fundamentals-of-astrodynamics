@@ -43,11 +43,11 @@
 #include <vector>
 #include <assert.h>
 
-#include "D:/Codes/LIBRARY/CPP/Libraries/MathTimeLib/MathTimeLib/MathTimeLib.h"  // pi, twopi, edirection
-#include "D:/Codes/LIBRARY/CPP/Libraries/AstroLib/AstroLib/AstroLib.h"  // re, mu, jpldedata, equintype
-//#include "D:/Codes/LIBRARY/CPP/Libraries/astPert/astPert/astPert.h"
-#include "D:/Codes/LIBRARY/CPP/Libraries/eopspw/eopspw/eopspw.h"  // eopdata, spwdata, eopsize, spwsize
-#include "D:/Codes/LIBRARY/CPP/Libraries/SGP4/SGP4/SGP4.h"  // gravconsttype, elsetrec, SGP4Version
+#include "../mathtimelib/MathTimeLib/MathTimeLib.h"  // pi, twopi, edirection
+#include "../astrolib/AstroLib/AstroLib.h"  // re, mu, jpldedata, equintype
+//#include "../astPert/astPert/astPert.h"
+#include "../eopspw/EopSpw/EopSpw.h"  // eopdata, spwdata, eopsize, spwsize
+#include "../SGP4/SGP4/SGP4.h"  // gravconsttype, elsetrec, SGP4Version
 
 // note that although a version is given here, a baseline version will be output
 // when the obs case difficulties are resolved.
