@@ -1699,7 +1699,7 @@ namespace astPert
 					AstroLib::kepler(rosc, vosc, dtseco, rosc1, vosc1);
 
 				if (show == 'y')
-					printf("2bodyk %5i  %11.6f %11.6f %11.6f %11.6f %11.6f %11.6f %12.3f \n", ktr + 11, rosc1[0], rosc1[1], rosc1[2], vosc1[0], vosc1[1], vosc1[2], dtsec);
+					printf("2bodyk %5li  %11.6f %11.6f %11.6f %11.6f %11.6f %11.6f %12.3f \n", ktr + 11, rosc1[0], rosc1[1], rosc1[2], vosc1[0], vosc1[1], vosc1[2], dtsec);
 
 				char fullsun = 'y';
 				for (ii = 0; ii < 3; ii++)
@@ -1762,19 +1762,19 @@ namespace astPert
 //			if (ktr <= 3 ||  fmod(ktr+1, 1440) == 0 )  // 3,  ktr == 1439 || ktr == 2879 || ktr == 4319 || ktr == 5759)
 			{
 				if (derivType == 1 )
-					printf("2bodyn %i %lf %lf %lf %lf %lf %lf  %lf \n", ktr + 11, rosc1[0], rosc1[1], rosc1[2], vosc1[0], vosc1[1], vosc1[2], dtseco);
+					printf("2bodyn %li %lf %lf %lf %lf %lf %lf  %lf \n", ktr + 11, rosc1[0], rosc1[1], rosc1[2], vosc1[0], vosc1[1], vosc1[2], dtseco);
 				if (derivType == 7)
-					printf("3bodyn %i %lf %lf %lf %lf %lf %lf  %lf \n", ktr + 11, rosc1[0], rosc1[1], rosc1[2], vosc1[0], vosc1[1], vosc1[2], dtseco);
+					printf("3bodyn %li %lf %lf %lf %lf %lf %lf  %lf \n", ktr + 11, rosc1[0], rosc1[1], rosc1[2], vosc1[0], vosc1[1], vosc1[2], dtseco);
 				if (derivType == 8)
-					printf("srpn %i %lf %lf %lf %lf %lf %lf  %lf \n", ktr + 11, rosc1[0], rosc1[1], rosc1[2], vosc1[0], vosc1[1], vosc1[2], dtseco);
+					printf("srpn %li %lf %lf %lf %lf %lf %lf  %lf \n", ktr + 11, rosc1[0], rosc1[1], rosc1[2], vosc1[0], vosc1[1], vosc1[2], dtseco);
 				if (derivType == 11)
-					printf("srpa %i %lf %lf %lf %lf %lf %lf  %lf \n", ktr + 11, rosc1[0], rosc1[1], rosc1[2], vosc1[0], vosc1[1], vosc1[2], dtseco);
+					printf("srpa %li %lf %lf %lf %lf %lf %lf  %lf \n", ktr + 11, rosc1[0], rosc1[1], rosc1[2], vosc1[0], vosc1[1], vosc1[2], dtseco);
 				if (derivType == 12)
-					printf("3bodya %i %lf %lf %lf %lf %lf %lf  %lf \n", ktr + 11, rosc1[0], rosc1[1], rosc1[2], vosc1[0], vosc1[1], vosc1[2], dtseco);
+					printf("3bodya %li %lf %lf %lf %lf %lf %lf  %lf \n", ktr + 11, rosc1[0], rosc1[1], rosc1[2], vosc1[0], vosc1[1], vosc1[2], dtseco);
 				if (derivType == 13)
-					printf("zonala %i %lf %lf %lf %lf %lf %lf  %lf \n", ktr + 11, rosc1[0], rosc1[1], rosc1[2], vosc1[0], vosc1[1], vosc1[2], dtseco);
+					printf("zonala %li %lf %lf %lf %lf %lf %lf  %lf \n", ktr + 11, rosc1[0], rosc1[1], rosc1[2], vosc1[0], vosc1[1], vosc1[2], dtseco);
 				if (derivType > 1 && derivType <= 6)
-					printf("    %i %lf %lf %lf %lf %lf %lf  %lf \n", ktr + 11, rosc1[0], rosc1[1], rosc1[2], vosc1[0], vosc1[1], vosc1[2], dtseco);
+					printf("    %li %lf %lf %lf %lf %lf %lf  %lf \n", ktr + 11, rosc1[0], rosc1[1], rosc1[2], vosc1[0], vosc1[1], vosc1[2], dtseco);
 			}
 
 			if (show == 'y')
@@ -2049,21 +2049,16 @@ namespace astPert
 		char longstr[170];
 		int i, L, m, ktr;
 		double conv;
-		std::string  line, line1;
-		int filelen = 170;
-		gravData[0].numrecsobs = filelen;
-
-		// make larger than egm-08 2190x2190
-		gravData.resize(gravsize);
-
-
-#ifdef _MSC_VER
+		const int filelen = sizeof(longstr);
 		infile = fopen(fname.c_str(), "r");
-#else
-		infile = fopen(infilename, "r");
-#endif
+		if (!infile)
+			return;
 
-		ktr = 0;
+		// A single record already contains the full coefficient arrays.
+		if (gravData.empty())
+			gravData.resize(1);
+		gravData[0].numrecsobs = 0;
+
 		ktr = 17;  // GEM 10b
 		//ktr = 1;   // EGM96a
 		//ktr = 23;  // egm08
@@ -2073,25 +2068,26 @@ namespace astPert
 			fgets(longstr, 140, infile);
 		}
 
-		for (i = 1; i <= gravData[0].numrecsobs - 1; i++)
+		for (i = 1; i < 170 && fgets(longstr, filelen, infile); ++i)
 		{
-			fgets(longstr, filelen, infile);
+			double c, s;
+#ifdef _MSC_VER
+			int fields = sscanf_s(longstr, "%4d %4d, %20lf, %20lf", &L, &m, &c, &s);
+#else
+			int fields = sscanf(longstr, "%4d %4d, %20lf, %20lf", &L, &m, &c, &s);
+#endif
+			if (fields != 4 || L < 0 || L >= 2200 || m < 0 || m > L)
+				continue;
 
 			if (normal == 'y')
 			{
-#ifdef _MSC_VER
-				sscanf_s(longstr, "%4i %4i, %20lf, %20lf ", &L, &m, &gravData[0].cNor[L][m], &gravData[0].sNor[L][m]);
-#else
-				sscanf(longstr, "%4i %4i, %20f, %20f ", &L, &m, &gravData[0].cNor[L][m], &gravData[0].sNor[L][m]);
-#endif
+				gravData[0].cNor[L][m] = c;
+				gravData[0].sNor[L][m] = s;
 			}
 			else
 			{
-#ifdef _MSC_VER
-				sscanf_s(longstr, "%4i %4i, %20lf, %20lf ", &L, &m, &gravData[0].c[L][m], &gravData[0].s[L][m]);
-#else
-				sscanf(longstr, "%4i %4i, %20f, %20f ", &L, &m, &gravData[0].c[L][m], &gravData[0].s[L][m]);
-#endif
+				gravData[0].c[L][m] = c;
+				gravData[0].s[L][m] = s;
 			}
 
 			// find normalized or unnormalized depending on which is already in file
@@ -2111,7 +2107,7 @@ namespace astPert
 				gravData[0].cNor[L][m] = conv * gravData[0].c[L][m];
 				gravData[0].sNor[L][m] = conv * gravData[0].s[L][m];
 			}
-			ktr = ktr + 1;
+			++gravData[0].numrecsobs;
 		}
 
 		fclose(infile);

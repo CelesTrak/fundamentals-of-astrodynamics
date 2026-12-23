@@ -1280,7 +1280,7 @@ namespace MathTimeLib
 	
 	void writemat
 	(
-		char matname[30],
+		const char matname[30],
 		std::vector< std::vector<double> > mat,
 		//          double mat[3][3],
 		int row, int col
@@ -1299,7 +1299,7 @@ namespace MathTimeLib
 
 	void writeexpmat
 	(
-		char matname[30],
+		const char matname[30],
 		std::vector< std::vector<double> > mat,
 		//          double mat[3][3],
 		int row, int col
@@ -1772,25 +1772,11 @@ namespace MathTimeLib
 	)
 	{
 		int ktr;
-		typedef char str3[4];
-		str3 monstr[13];
-
-		// ------------------------  implementation   --------------------------
-		strcpy_s(monstr[1], "Jan");
-		strcpy_s(monstr[2], "Feb");
-		strcpy_s(monstr[3], "Mar");
-		strcpy_s(monstr[4], "Apr");
-		strcpy_s(monstr[5], "May");
-		strcpy_s(monstr[6], "Jun");
-		strcpy_s(monstr[7], "Jul");
-		strcpy_s(monstr[8], "Aug");
-		strcpy_s(monstr[9], "Sep");
-		strcpy_s(monstr[10], "Oct");
-		strcpy_s(monstr[11], "Nov");
-		strcpy_s(monstr[12], "Dec");
+		static const char monstr[][4] = { "", "Jan", "Feb", "Mar", "Apr", "May", "Jun",
+			"Jul", "Aug", "Sep", "Oct", "Nov", "Dec" };
 
 		ktr = 1;
-		while ((strcmp(instr, monstr[ktr]) != 0) && (ktr <= 12))
+		while ((ktr <= 12) && (strcmp(instr, monstr[ktr]) != 0))
 			ktr = ktr + 1;
 
 		return (ktr);
@@ -1804,20 +1790,10 @@ namespace MathTimeLib
 	)
 	{
 		int ktr;
-		typedef char str3[4];
-		str3 monstr[8];
-
-		// ------------------------  implementation   --------------------------
-		strcpy_s(monstr[1], "Sun");
-		strcpy_s(monstr[2], "Mon");
-		strcpy_s(monstr[3], "Tue");
-		strcpy_s(monstr[4], "Wed");
-		strcpy_s(monstr[5], "Thr");
-		strcpy_s(monstr[6], "Fri");
-		strcpy_s(monstr[7], "Sat");
+		static const char monstr[][4] = { "", "Sun", "Mon", "Tue", "Wed", "Thr", "Fri", "Sat" };
 
 		ktr = 1;
-		while ((strcmp(instr, monstr[ktr]) != 0) && (ktr <= 7))
+		while ((ktr <= 7) && (strcmp(instr, monstr[ktr]) != 0))
 			ktr = ktr + 1;
 
 		return (ktr);
