@@ -731,12 +731,11 @@ def covct2eq(
         + (fr * psi * y - chi * x) * w_vec / a_
     )
 
-    # True longitude: with meanlon_m = meanlon_m(af, ag, meanlon_nu),
-    # d(meanlon_nu) = (d(meanlon_m) - dlm/daf d(af) - dlm/dag d(ag)) / (dlm/dlnu)
+    # Partials of true longitude, atan2(y, x), w.r.t. (rx ry rz vx vy vz): the change
+    # in position with f and g held fixed, plus the rotation of f and g with chi, psi
     if not is_mean_anomaly(anom_type):
-        meanlon_nu = np.arctan2(y, x)
-        dlm_daf, dlm_dag, dlm_dlnu = _eq_true_mean_partials(af, ag, meanlon_nu)
-        tm[5, :] = (tm[5, :] - dlm_daf * tm[1, :] - dlm_dag * tm[2, :]) / dlm_dlnu
+        tm[5, :] = 2 * fr / c_ * (psi * tm[3, :] - chi * tm[4, :])
+        tm[5, :3] += (x * g_vec - y * f_vec) / magr**2
 
     # Compute the equinoctial covariance matrix
     eqcov = tm @ cartcov @ tm.T
