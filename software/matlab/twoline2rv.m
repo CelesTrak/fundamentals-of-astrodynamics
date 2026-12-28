@@ -177,7 +177,7 @@ function [startmfe, stopmfe, deltamin, satrec] = twoline2rv(longstr1, longstr2, 
             satrec.mo = str2num(longstr2(43:51));
             % the field starts at 53, and 52 may be a blank
             satrec.no_kozai = str2num(longstr2(52:63));
-            satrec.revnum = str2num(longstr2(64:69));
+            satrec.revnum = str2num(longstr2(64:68));  % col 69 is the checksum
             startmfe = str2num(longstr2(70:81));
             stopmfe  = str2num(longstr2(83:96));
             deltamin = str2num(longstr2(97:105));
@@ -191,7 +191,7 @@ function [startmfe, stopmfe, deltamin, satrec] = twoline2rv(longstr1, longstr2, 
             satrec.mo = str2num(longstr2(43:51));
             % the field starts at 53, and 52 may be a blank
             satrec.no_kozai = str2num(longstr2(52:63));
-            satrec.revnum = str2num(longstr2(64:69));
+            satrec.revnum = str2num(longstr2(64:68));  % col 69 is the checksum
         end
 
         %     // ---- find no, ndot, nddot ----

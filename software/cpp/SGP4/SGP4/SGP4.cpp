@@ -2312,6 +2312,18 @@ namespace SGP4Funcs
 				}
 
 
+			// sgp4fix the element number is cols 65-68 of line 1 and the rev number is
+			// cols 64-68 of line 2. the formatted reads above run on into the checksum
+			// in col 69 (4753 for 475), so read both again from their own columns
+			satrec.elnum = 0;
+			for (j = 64; (j <= 67) && (j < (int)strlen(longstr1)); j++)
+				if ((longstr1[j] >= '0') && (longstr1[j] <= '9'))
+					satrec.elnum = satrec.elnum * 10 + (longstr1[j] - '0');
+			satrec.revnum = 0;
+			for (j = 63; (j <= 67) && (j < (int)strlen(longstr2)); j++)
+				if ((longstr2[j] >= '0') && (longstr2[j] <= '9'))
+					satrec.revnum = satrec.revnum * 10 + (longstr2[j] - '0');
+
 			// ---- find no, ndot, nddot ----
 			satrec.no_kozai = satrec.no_kozai / xpdotp; //* rad/min
 			satrec.nddot = satrec.nddot * pow(10.0, nexp);
