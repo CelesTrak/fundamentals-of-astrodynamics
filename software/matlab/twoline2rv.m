@@ -180,7 +180,7 @@ function [startmfe, stopmfe, deltamin, satrec] = twoline2rv(longstr1, longstr2, 
             satrec.revnum = str2num(longstr2(64:68));  % col 69 is the checksum
             startmfe = str2num(longstr2(70:81));
             stopmfe  = str2num(longstr2(83:96));
-            deltamin = str2num(longstr2(97:105));
+            deltamin = str2num(longstr2(97:end));  % line may end at col 104
         else
             cardnumb = str2num(longstr2(1));
             satrec.satnumStr = str2num(longstr2(3:7));
