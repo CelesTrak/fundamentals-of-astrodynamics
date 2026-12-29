@@ -271,14 +271,14 @@ function [cartcov, tm] = coveq2ct(eqcov, eqstate, anom, fr)
     end
 
     % ---- partials of (rx ry rz vx vy vz) wrt chi
-    p0 = 2.0 * fr / C;
-    tm(1,4) = p0 * (psi * (Y*fe - X*ge) - X*we);
-    tm(2,4) = p0 * (psi * (Y*fq - X*gq) - X*wq);
-    tm(3,4) = p0 * (psi * (Y*fw - X*gw) - X*ww);
-    tm(4,4) = p0 * (psi * (YD*fe - XD*ge) - XD*we);
-    tm(5,4) = p0 * (psi * (YD*fq - XD*gq) - XD*wq);
+    p0 = 2.0 / C;
+    tm(1,4) = p0 * (fr*psi * (Y*fe - X*ge) - X*we);
+    tm(2,4) = p0 * (fr*psi * (Y*fq - X*gq) - X*wq);
+    tm(3,4) = p0 * (fr*psi * (Y*fw - X*gw) - X*ww);
+    tm(4,4) = p0 * (fr*psi * (YD*fe - XD*ge) - XD*we);
+    tm(5,4) = p0 * (fr*psi * (YD*fq - XD*gq) - XD*wq);
     if strcmp(anom,'meana') == 1 || strcmp(anom,'meann') == 1  % 1 is true
-        tm(6,4) = p0 * (psi * (YD*fw - XD*gw) - XD*ww);
+        tm(6,4) = p0 * (fr*psi * (YD*fw - XD*gw) - XD*ww);
     else
         if strcmp(anom,'truea') == 1 || strcmp(anom,'truen') == 1  % 1 is true
             %                 cosl = cos(meanlonNu);
@@ -295,7 +295,7 @@ function [cartcov, tm] = coveq2ct(eqcov, eqstate, anom, fr)
             %                 sensk = (ck * dhkVec(1) - tm(1,3))/tm(1,6)
             %                 tm(:,3) = tm(:,3) + tm(:,6)*sensk
             %
-            tm(6,4) = p0 * (psi * (YD*fw - XD*gw) - XD*ww);
+            tm(6,4) = p0 * (fr*psi * (YD*fw - XD*gw) - XD*ww);
             %tm(6,4) = dMdnu * tm(6,4);
             %tm(6,4) = 0.0;
         end
@@ -393,6 +393,21 @@ function [cartcov, tm] = coveq2ct(eqcov, eqstate, anom, fr)
             %             temp = -temp/(mum*magr*ecc) - tm(2,6)*r_dot_e/(magr*ecc*ecc);
             %             tm(6,6) = temp*nu_scale;
         end
+    end
+
+    % ---- true longitude: the columns above are at constant mean longitude.
+    % with meanlonM = meanlonM(af, ag, meanlonNu), the partials at constant
+    % meanlonNu are d/daf + d/dmeanlonM * dmeanlonM/daf (same for ag), and
+    % d/dmeanlonNu = d/dmeanlonM * dmeanlonM/dmeanlonNu
+    if strcmp(anom,'truea') == 1 || strcmp(anom,'truen') == 1  % 1 is true
+        e2 = af^2 + ag^2;
+        dMde = -sin(nu) * sqrt(1.0 - e2) * (2.0 + ecc*cos(nu)) / ( (1.0 + ecc*cos(nu))^2 );
+        % d(argp + fr*omega)/daf = -ag/e2, d()/dag = af/e2, de/daf = af/ecc, de/dag = ag/ecc
+        dlmdaf = -ag/e2 * (1.0 - dMdnu) + dMde*af/ecc;
+        dlmdag =  af/e2 * (1.0 - dMdnu) + dMde*ag/ecc;
+        tm(:,2) = tm(:,2) + tm(:,6)*dlmdaf;
+        tm(:,3) = tm(:,3) + tm(:,6)*dlmdag;
+        tm(:,6) = tm(:,6)*dMdnu;
     end
 
     % ---------- calculate the output covariance matrix -----------
