@@ -192,22 +192,11 @@ function [eqcov, tm] = covct2eq ( cartcov, cartstate, anom, fr)
     tm(5,6) = fr*C*X*ww / (2.0*A*B);
 
     if strcmp(anom,'truea') == 1 || strcmp(anom,'truen') == 1  % 1 is true
-        % not ready yet
-        %            p0 = -sign(argp)/sqrt(1-cos(argp)*cos(argp));
-        %            p1 = 1.0 / mum;
-        %             tm(6,1) = p0*(p1*()/(n*ecc) - ()/n*()/(n^2*ecc) - tm(ecc/ry*()) + fr*-vz*nodey/n^2 + ...
-        %                      ;
-        %             tm(6,2) = p0*();
-        %             tm(6,3) = p0*();
-        %             tm(6,4) = p0*();
-        %             tm(6,5) = p0*();
-        %             tm(6,6) = p0*();
-        tm(6,1) = 0;
-        tm(6,2) = 0;
-        tm(6,3) = 0;
-        tm(6,4) = 0;
-        tm(6,5) = 0;
-        tm(6,6) = 0;
+        % ---- partials of true longitude, atan2(Y, X), wrt (rx ry rz vx vy vz)
+        % the change in position with f and g held fixed, plus the rotation of
+        % f and g with chi and psi
+        tm(6,:) = 2.0*fr/C * (psi*tm(4,:) - chi*tm(5,:));
+        tm(6,1:3) = tm(6,1:3) + (X*g_vec - Y*f_vec)' / magr^2;
     else
         if strcmp(anom,'meana') == 1 || strcmp(anom,'meann') == 1  % 1 is true
             % ---- partials of meanlon wrt (rx ry rz vx vy vz)

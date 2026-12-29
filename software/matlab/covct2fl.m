@@ -101,6 +101,16 @@ function [flcov,tm] = covct2fl( cartcov,cartstate, anomflt, iau80arr, ttt, jdut1
         tm(2,4) = 0.0;
         tm(2,5) = 0.0;
         tm(2,6) = 0.0;
+
+        % the two rows above are gradients wrt the ecef position. the covariance
+        % is eci, so chain through recef = rot * reci
+        rot = zeros(3,3);
+        for j = 1:3
+            unitv = zeros(3,1);
+            unitv(j) = 1.0;
+            rot(:,j) = eci2ecef(unitv, zeros(3,1), zeros(3,1), iau80arr, ttt, jdut1, lod, xp, yp, eqeterms, ddpsi, ddeps);
+        end
+        tm(1:2,1:3) = tm(1:2,1:3) * rot;
     else
         if strcmp(anomflt, 'radec') == 1
             % partial of lon wrt (x y z vx vy vz)
