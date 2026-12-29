@@ -561,8 +561,43 @@ def newton_mean_anomaly(
     raise RuntimeError(f"Newton method failed to converge after {max_iter} iterations.")
 
 
+def _eq_true_mean_partials(
+    af: float, ag: float, meanlon_nu: float
+) -> Tuple[float, float, float]:
+    """Partials of the mean longitude wrt af, ag and the true longitude.
+
+    The other equinoctial elements are held fixed. With varpi = atan2(ag, af),
+    nu = meanlon_nu - varpi and meanlon_m = varpi + m(ecc, nu). These move the
+    equinoctial covariance between mean and true longitude.
+
+    Args:
+        af (float): Component of the eccentricity vector in equinoctial elements
+        ag (float): Component of the eccentricity vector in equinoctial elements
+        meanlon_nu (float): True longitude in radians
+
+    Returns:
+        tuple: (dlm_daf, dlm_dag, dlm_dlnu)
+            dlm_daf (float): Partial of mean longitude wrt af
+            dlm_dag (float): Partial of mean longitude wrt ag
+            dlm_dlnu (float): Partial of mean longitude wrt true longitude
+    """
+    e2 = af**2 + ag**2
+    ecc = np.sqrt(e2)
+    nu = meanlon_nu - np.arctan2(ag, af)
+    cosnu, sinnu = np.cos(nu), np.sin(nu)
+    den = (1 + ecc * cosnu) ** 2
+    dm_dnu = (1 - e2) ** 1.5 / den
+    dm_de = -sinnu * np.sqrt(1 - e2) * (2 + ecc * cosnu) / den
+
+    # d(varpi)/daf = -ag/e^2, d(varpi)/dag = af/e^2, de/daf = af/e, de/dag = ag/e
+    dlm_daf = -ag / e2 * (1 - dm_dnu) + dm_de * af / ecc
+    dlm_dag = af / e2 * (1 - dm_dnu) + dm_de * ag / ecc
+
+    return dlm_daf, dlm_dag, dm_dnu
+
+
 def covct2eq(
-    cartcov: ArrayLike, cartstate: ArrayLike, fr: int, use_mean_anom: bool = False
+    cartcov: ArrayLike, cartstate: ArrayLike, fr: int, anom_type: AnomalyType
 ) -> Tuple[np.ndarray, np.ndarray]:
     """Transforms a 6x6 covariance matrix from Cartesian to equinoctial elements.
 
@@ -574,8 +609,7 @@ def covct2eq(
         cartstate (array_like): 6x1 Cartesian state vector in km and km/s
                                 (rx, ry, rz, vx, vy, vz)
         fr (int): Retrograde factor (+1 or -1)
-        use_mean_anom (bool): Flag to use mean anomaly instead of true anomaly
-                              (defaults to False)
+        anom_type (AnomalyType): Anomaly type (MEAN_A, TRUE_A, MEAN_N, TRUE_N)
 
     Returns:
         tuple: (eqcov, tm)
@@ -640,8 +674,8 @@ def covct2eq(
     # Initialize transformation matrix
     tm = np.zeros((6, 6))
 
-    # Partials of sma w.r.t. (rx ry rz vx vy vz)
-    if use_mean_anom:
+    # Partials of sma (or mean motion) w.r.t. (rx ry rz vx vy vz)
+    if anom_type in {AnomalyType.TRUE_A, AnomalyType.MEAN_A}:
         p0 = 2 * a**2 / magr**3
         p1 = 2 / (n**2 * a)
     else:
@@ -685,19 +719,23 @@ def covct2eq(
     tm[4, :3] = -fr * c_ * xd * w_vec / den
     tm[4, 3:] = fr * c_ * x * w_vec / den
 
-    # Partials of true/mean anomaly w.r.t. (rx ry rz vx vy vz)
-    tm[5, :] = 0
-    if use_mean_anom:
-        tm[5, :3] = (
-            -veci_m / a_
-            + (chi * xd - psi * fr * yd) * w_vec / (a_ * b_)
-            - (b * b_ / a_) * (ag * tm_v_ag_parts + af * tm_v_af_parts)
-        )
-        tm[5, 3:] = (
-            -2.0 * reci_m / a_
-            + (af * tm[2, 3:6] - ag * tm[1, 3:6]) / (1 + b_)
-            + (fr * psi * y - chi * x) * w_vec / a_
-        )
+    # Partials of mean longitude w.r.t. (rx ry rz vx vy vz)
+    tm[5, :3] = (
+        -veci_m / a_
+        + (chi * xd - psi * fr * yd) * w_vec / (a_ * b_)
+        - (b * b_ / a_) * (ag * tm_v_ag_parts + af * tm_v_af_parts)
+    )
+    tm[5, 3:] = (
+        -2.0 * reci_m / a_
+        + (af * tm[2, 3:6] - ag * tm[1, 3:6]) / (1 + b_)
+        + (fr * psi * y - chi * x) * w_vec / a_
+    )
+
+    # Partials of true longitude, atan2(y, x), w.r.t. (rx ry rz vx vy vz): the change
+    # in position with f and g held fixed, plus the rotation of f and g with chi, psi
+    if not is_mean_anomaly(anom_type):
+        tm[5, :] = 2 * fr / c_ * (psi * tm[3, :] - chi * tm[4, :])
+        tm[5, :3] += (x * g_vec - y * f_vec) / magr**2
 
     # Compute the equinoctial covariance matrix
     eqcov = tm @ cartcov @ tm.T
@@ -724,9 +762,6 @@ def coveq2ct(
         tuple: (cartcov, tm)
             cartcov (np.ndarray): 6x6 Cartesian covariance matrix in m and m/s
             tm (np.ndarray): 6x6 Transformation matrix
-
-    TODO:
-        - Return cartesian covariance matrix not as expected?
     """
     # Parse eqstate and anomaly-dependent calculations
     use_anom_a = anom_type in {AnomalyType.TRUE_A, AnomalyType.MEAN_A}
@@ -810,17 +845,26 @@ def coveq2ct(
     tm[3:, 2] = partxdag * f_vec + partydag * g_vec
 
     # Partials of (rx ry rz vx vy vz) w.r.t. chi and psi
-    p0 = 2 * fr / c_
-    tm[:3, 3] = p0 * (psi * (y * f_vec - x * g_vec) - x * w_vec)
-    tm[3:, 3] = p0 * (psi * (yd * f_vec - xd * g_vec) - xd * w_vec)
-    tm[:3, 4] = p0 * (chi * (x * g_vec - y * f_vec) + y * w_vec)
-    tm[3:, 4] = p0 * (chi * (xd * g_vec - yd * f_vec) + yd * w_vec)
+    p0 = 2 / c_
+    tm[:3, 3] = p0 * (fr * psi * (y * f_vec - x * g_vec) - x * w_vec)
+    tm[3:, 3] = p0 * (fr * psi * (yd * f_vec - xd * g_vec) - xd * w_vec)
+    tm[:3, 4] = p0 * fr * (chi * (x * g_vec - y * f_vec) + y * w_vec)
+    tm[3:, 4] = p0 * fr * (chi * (xd * g_vec - yd * f_vec) + yd * w_vec)
 
     # Partials of (rx ry rz vx vy vz) w.r.t. mean longitude
     p0 = 1 / n
     p1 = -n * a**3 / magr**3
     tm[:3, 5] = p0 * veci_m
     tm[3:, 5] = p1 * reci_m
+
+    # True longitude: the columns above are at constant mean longitude. With
+    # meanlon_m = meanlon_m(af, ag, meanlon_nu), the partials at constant meanlon_nu
+    # are d/daf + d/dlm * dlm/daf (same for ag), and d/dlnu = d/dlm * dlm/dlnu
+    if not use_mean_anom:
+        dlm_daf, dlm_dag, dlm_dlnu = _eq_true_mean_partials(af, ag, meanlon_nu)
+        tm[:, 1] += tm[:, 5] * dlm_daf
+        tm[:, 2] += tm[:, 5] * dlm_dag
+        tm[:, 5] *= dlm_dlnu
 
     # Final Cartesian covariance
     cartcov = tm @ eqcov @ tm.T
@@ -1018,6 +1062,57 @@ def _compute_partials_az(reci_m, veci_m):
     return tm_az
 
 
+def _eci2ecef_pos_matrix(
+    ttt: float,
+    jdut1: float,
+    lod: float,
+    xp: float,
+    yp: float,
+    ddpsi: float,
+    ddeps: float,
+    iau80arr: IAU80Array,
+    eqeterms: bool = True,
+) -> np.ndarray:
+    """Returns the 3x3 matrix taking an ECI position to ECEF (recef = rot @ reci).
+
+    Built column by column from `eci2ecef`, and used to chain the lat/lon partials
+    (taken wrt the ECEF position) to the ECI covariance.
+
+    Args:
+        ttt (float): Julian centuries of TT
+        jdut1 (float): Julian date of UT1 (days from 4713 BC)
+        lod (float): Excess length of day in seconds
+        xp (float): Polar motion coefficient in radians
+        yp (float): Polar motion coefficient in radians
+        ddpsi (float): Delta psi correction to GCRF in radians
+        ddeps (float): Delta epsilon correction to GCRF in radians
+        iau80arr (IAU80Array): IAU 1980 nutation parameters
+        eqeterms (bool, optional): Add terms for ast calculation (default True)
+
+    Returns:
+        np.ndarray: 3x3 ECI to ECEF position rotation matrix
+    """
+    rot = np.zeros((3, 3))
+    for j in range(3):
+        unit_vec = np.zeros(3)
+        unit_vec[j] = 1.0
+        rot[:, j], *_ = fc.eci2ecef(
+            unit_vec,
+            np.zeros(3),
+            np.zeros(3),
+            ttt,
+            jdut1,
+            lod,
+            xp,
+            yp,
+            ddpsi,
+            ddeps,
+            iau80arr,
+            eqeterms,
+        )
+    return rot
+
+
 def covct2fl(
     cartcov: ArrayLike,
     cartstate: ArrayLike,
@@ -1101,6 +1196,14 @@ def covct2fl(
     tm[1, 0:2] = -p0 * r[:2] * r[2]
     tm[1, 2] = r_xy / magr**2
 
+    # For lat/lon, the two rows above are gradients wrt the ECEF position. The
+    # covariance is ECI, so chain through recef = rot @ reci
+    if use_latlon:
+        rot = _eci2ecef_pos_matrix(
+            ttt, jdut1, lod, xp, yp, ddpsi, ddeps, iau80arr, eqeterms
+        )
+        tm[:2, :3] = tm[:2, :3] @ rot
+
     # Partial of flight path angle (fpa) wrt (x, y, z, vx, vy, vz)
     p0 = 1 / (magr**2 * h)
     p1 = 1 / (magv**2 * h)
@@ -1159,9 +1262,6 @@ def covfl2ct(
         tuple: (cartcov, tm)
             cartcov (np.ndarray): 6x6 Cartesian covariance matrix in m and m/s
             tm (np.ndarray): 6x6 Transformation matrix
-
-    TODO:
-        - The returned covariance for lat/lon seems incorrect - investigate
     """
     # Parse input flight state
     lon, latgc, fpa, az, magr, magv = flstate
@@ -1231,41 +1331,57 @@ def covfl2ct(
     cra, sra = np.cos(rtasc), np.sin(rtasc)
     cd, sd = np.cos(decl), np.sin(decl)
 
-    # Reusable variables
-    if use_latlon:
-        s1, c1 = sraf, craf
-        s2, c2 = sdf, cdf
-    else:
-        s1, c1 = sra, cra
-        s2, c2 = sd, cd
-
-    # Position partials w.r.t. (lon latgc fpa az r v)
-    tm[0, :2] = [-magr * c2 * s1, -magr * s2 * c1]  # rx
+    # Position partials w.r.t. (ra dec fpa az r v)
+    tm[0, :2] = [-magr * cd * sra, -magr * sd * cra]  # rx
     tm[0, 4] = cd * cra
-    tm[1, :2] = [magr * c2 * c1, -magr * s2 * s1]  # ry
+    tm[1, :2] = [magr * cd * cra, -magr * sd * sra]  # ry
     tm[1, 4] = cd * sra
-    tm[2, 1] = magr * c2  # rz
+    tm[2, 1] = magr * cd  # rz
     tm[2, 4] = sd
 
-    # Partial of vx wrt (lon, latgc, fpa, az, r, v)
-    tm[3, 0] = -magv * (-s1 * caz * s2 * cfpa + c1 * saz * cfpa + c2 * s1 * sfpa)
-    tm[3, 1] = -c1 * magv * (s2 * sfpa + c2 * caz * cfpa)
+    # Partial of vx wrt (ra, dec, fpa, az, r, v)
+    tm[3, 0] = -magv * (-sra * caz * sd * cfpa + cra * saz * cfpa + cd * sra * sfpa)
+    tm[3, 1] = -cra * magv * (sd * sfpa + cd * caz * cfpa)
     tm[3, 2] = magv * (cra * caz * sd * sfpa + sra * saz * sfpa + cd * cra * cfpa)
     tm[3, 3] = magv * (cra * saz * sd * cfpa - sra * caz * cfpa)
     tm[3, 5] = -cra * caz * sd * cfpa - sra * saz * cfpa + cd * cra * sfpa
 
-    # Partial of vy wrt (lon, latgc, fpa, az, r, v)
-    tm[4, 0] = magv * (-c1 * caz * s2 * cfpa - s1 * saz * cfpa + c2 * c1 * sfpa)
-    tm[4, 1] = -s1 * magv * (s2 * sfpa + c2 * caz * cfpa)
+    # Partial of vy wrt (ra, dec, fpa, az, r, v)
+    tm[4, 0] = magv * (-cra * caz * sd * cfpa - sra * saz * cfpa + cd * cra * sfpa)
+    tm[4, 1] = -sra * magv * (sd * sfpa + cd * caz * cfpa)
     tm[4, 2] = magv * (sra * caz * sd * sfpa - cra * saz * sfpa + cd * sra * cfpa)
     tm[4, 3] = magv * (sra * saz * sd * cfpa + cra * caz * cfpa)
     tm[4, 5] = -sra * caz * sd * cfpa + cra * saz * cfpa + cd * sra * sfpa
 
-    # Partial of vz wrt (lon, latgc, fpa, az, r, v)
-    tm[5, 1] = magv * (c2 * sfpa - s2 * caz * cfpa)
+    # Partial of vz wrt (ra, dec, fpa, az, r, v)
+    tm[5, 1] = magv * (cd * sfpa - sd * caz * cfpa)
     tm[5, 2] = magv * (sd * cfpa - cd * caz * sfpa)
     tm[5, 3] = -magv * cd * saz * cfpa
     tm[5, 5] = sd * sfpa + cd * caz * cfpa
+
+    # For lat/lon, the columns above are wrt (ra, dec) of the ECI position. The ECI
+    # position depends on (lon, latgc) only through its direction, so chain the first
+    # two columns with d(ra, dec)/d(lon, latgc) from reci = rot.T @ recef(lon, latgc)
+    if use_latlon:
+        rot = _eci2ecef_pos_matrix(
+            ttt, jdut1, lod, xp, yp, ddpsi, ddeps, iau80arr, eqeterms
+        )
+        dr_dlon = rot.T @ np.array([-magr * cdf * sraf, magr * cdf * craf, 0])
+        dr_dlat = rot.T @ np.array([-magr * sdf * craf, -magr * sdf * sraf, magr * cdf])
+        rcd = magr * cd
+        dradec = (
+            np.array(
+                [
+                    [
+                        cra * dr_dlon[1] - sra * dr_dlon[0],
+                        cra * dr_dlat[1] - sra * dr_dlat[0],
+                    ],
+                    [dr_dlon[2], dr_dlat[2]],
+                ]
+            )
+            / rcd
+        )
+        tm[:, :2] = tm[:, :2] @ dradec
 
     # Compute Cartesian covariance
     cartcov = tm @ flcov @ tm.T

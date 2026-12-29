@@ -1,5 +1,12 @@
 # Changelog
 
+## [Unreleased]
+- Covariance conversion fixes ([Issue #57](https://github.com/CelesTrak/fundamentals-of-astrodynamics/issues/57)):
+  - Equinoctial covariances using true longitude (`TRUE_A`, `TRUE_N`), mean motion (`MEAN_N`), or a retrograde factor of -1 are now converted correctly in both directions
+  - `covct2eq` now takes `anom_type` (an `AnomalyType`) in place of `use_mean_anom`, matching `coveq2ct`
+  - Lat/lon flight-parameter covariances are now converted correctly in both directions
+- SGP4 now stops at the first propagation error and returns NaN for position and velocity (decayed satellites still return both); `PropagationError.ORBITAL_DECAY` is now 6 (was 5)
+
 ## [0.5.0] - 2026-12-13
 - SGP4 bugfixes:
   - Deep-space objects (period of 225 minutes or more) now propagate correctly; previously their positions were wrong, and non-resonant orbits raised an error
