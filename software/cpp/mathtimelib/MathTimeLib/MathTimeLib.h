@@ -276,14 +276,14 @@ namespace MathTimeLib
 
 	void  writemat
 	(
-		char matname[30],
+		const char matname[30],
 		std::vector< std::vector<double> > mat,
 		int row, int col
 	);
 
 	void  writeexpmat
 	(
-		char matname[30],
+		const char matname[30],
 		std::vector< std::vector<double> > mat,
 		int row, int col
 	);

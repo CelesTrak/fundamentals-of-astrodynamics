@@ -1349,12 +1349,16 @@ namespace SGP4Funcs
 		satrec.error = 0;
 		satrec.operationmode = opsmode;
 		// new alpha5 or 9-digit number
-		#ifdef _MSC_VER
-			strcpy_s(satrec.satnumStr, 6 * sizeof(char), satn);
-		#else
-			strncpy(satrec.satnumStr, satn, sizeof(satrec.satnumStr));
-			satrec.satnumStr[sizeof(satrec.satnumStr) - 1] = '\0';
-		#endif
+		// twoline2rv can pass the destination field itself.
+		if (satn != satrec.satnumStr)
+		{
+			#ifdef _MSC_VER
+				strcpy_s(satrec.satnumStr, 6 * sizeof(char), satn);
+			#else
+				strncpy(satrec.satnumStr, satn, sizeof(satrec.satnumStr));
+				satrec.satnumStr[sizeof(satrec.satnumStr) - 1] = '\0';
+			#endif
+		}
 
 		// sgp4fix - note the following variables are also passed directly via satrec.
 		// it is possible to streamline the sgp4init call by deleting the "x"

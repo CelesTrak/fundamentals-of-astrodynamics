@@ -1128,7 +1128,7 @@ void warning
 
     printf( "\n\n---------------------------------- \n" );
     printf( "WARNING in dtm_wrap module\n" );
-    printf( "%i", warning_messages[code] );
+    printf( "%s", warning_messages[code] );
     printf( "-----------------------------------" );
 } // function warning
 
@@ -1198,7 +1198,7 @@ void InitSPW
       //Counter indexes
       int file_io_status;
       int idx;
-	  long int max_lines, tmpa, tmpb, tmpc;
+	  int max_lines, tmpa, tmpb, tmpc;
 	  char temp8[9];
 	  //save first_run,a_indexes,f_indexes, number_of_lines_in_a_file, number_of_lines_in_f_file;
 
@@ -1235,10 +1235,10 @@ void InitSPW
 	  	  // use dummy string to bypass NaN's
 #ifdef _MSC_VER
 		  sscanf_s(longstr1, " %i %i %i %8s %lf %lf ", &f_indexes[idx].year, &f_indexes[idx].month, &f_indexes[idx].day,
-				   &temp8, 9 * sizeof(char), &f_indexes[idx].f, &f_indexes[idx].fbar );
+				   temp8, 9 * sizeof(char), &f_indexes[idx].f, &f_indexes[idx].fbar );
 #else
 		  sscanf(longstr1, " %i %i %i %8s %lf %lf ", &f_indexes[idx].year, &f_indexes[idx].month, &f_indexes[idx].day,
-			     &temp8, &f_indexes[idx].f, &f_indexes[idx].fbar);
+			     temp8, &f_indexes[idx].f, &f_indexes[idx].fbar);
 #endif
 		  idx = idx + 1;
 
@@ -1307,7 +1307,7 @@ void InitSPW
 				  &a_indexes[idx].am[8]);
 
 #else
-			  sscanf_s(longstr1, "%i %i %i %4i %4i %4i %4i %4i %4i %4i %4i %4i ", &a_indexes[idx].month, &tmpa, &tmpb, 
+			  sscanf(longstr1, "%i %i %i %4i %4i %4i %4i %4i %4i %4i %4i %4i ", &a_indexes[idx].month, &tmpa, &tmpb,
 				  &a_indexes[idx].mean_am, &a_indexes[idx].am[1], &a_indexes[idx].am[2], &a_indexes[idx].am[3],
 				  &a_indexes[idx].am[4], &a_indexes[idx].am[5], &a_indexes[idx].am[6], &a_indexes[idx].am[7], 
 				  &a_indexes[idx].am[8]);
@@ -1510,7 +1510,7 @@ void DTMInit
 #ifdef _MSC_VER
 			strncpy_s(tempstr, &longstr1[j * 276 + (i + j) * 12], 11); // starts at 0
 #else
-			strncpy(tempstr, &longstr1[j * 276 + (i + j) * 12]); // starts at 0
+			strncpy(tempstr, &longstr1[j * 276 + (i + j) * 12], 11); // starts at 0
 #endif
 			tempstr[11] = '\0';  // each variable is just 11 chars long. put endofstr marker AT 11
             ScientificToDouble(tempstr, tempo);
@@ -1526,7 +1526,7 @@ void DTMInit
 #ifdef _MSC_VER
 			strncpy_s(tempstr, &longstr1[j * 276 + (i + j) * 12], 11); // starts at 0
 #else
-			strncpy(tempstr, &longstr1[j * 276 + (i + j) * 12]); // starts at 0
+			strncpy(tempstr, &longstr1[j * 276 + (i + j) * 12], 11); // starts at 0
 #endif
 			tempstr[11] = '\0';  // each variable is just 11 chars long. put endofstr marker AT 11
             ScientificToDouble(tempstr, tempo);
@@ -1542,7 +1542,7 @@ void DTMInit
 #ifdef _MSC_VER
 			strncpy_s(tempstr, &longstr1[j * 276 + (i + j) * 12], 11); // starts at 0
 #else
-			strncpy(tempstr, &longstr1[j * 276 + (i + j) * 12]); // starts at 0
+			strncpy(tempstr, &longstr1[j * 276 + (i + j) * 12], 11); // starts at 0
 #endif
 			tempstr[11] = '\0';  // each variable is just 11 chars long. put endofstr marker AT 11
             ScientificToDouble(tempstr, tempo);
@@ -1581,7 +1581,11 @@ void DTMInit
 #endif
 	//scanf( "%s",&titre );
     fgets( longstr1,210,infile);
+#ifdef _MSC_VER
     sscanf_s( longstr1,"%i",&npdtm );
+#else
+    sscanf( longstr1,"%i",&npdtm );
+#endif
 
     //	  fgets( longstr1,210,infile); re-process the line
 #ifdef _MSC_VER
@@ -2587,7 +2591,7 @@ void fatal_error
 	strcpy(error_messages[11], "Geomagnetic proxy (am) file contains an invalid measurement. Check geomagnetic proxies file");
 	strcpy(error_messages[12], "Geomagnetic proxy (am) has a strange value (too big). Check geomagnetic proxies file");
 #endif
-    printf( "FATAL ERROR in dtm_wrap module %i \n", error_messages[code] );
+    printf( "FATAL ERROR in dtm_wrap module %s \n", error_messages[code] );
 } // end fatal_error
 
 

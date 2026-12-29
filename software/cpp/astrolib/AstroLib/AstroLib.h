@@ -37,8 +37,8 @@
   // be sure to update to your specific paths!!
   // " " tells the compiler to look in this directory first, usually the parent directory
   // you can leave generic as MathTimeLib.h, but you have to set the include directory in the property pages
-#include "D:/Codes/LIBRARY/CPP/Libraries/MathTimeLib/MathTimeLib/MathTimeLib.h"  // globals, edirection
-#include "D:/Codes/LIBRARY/CPP/Libraries/eopspw/eopspw/eopspw.h"  // eopdata, spwdata, eopsize, spwsize
+#include "../../mathtimelib/MathTimeLib/MathTimeLib.h"  // globals, edirection
+#include "../../eopspw/EopSpw/EopSpw.h"  // eopdata, spwdata, eopsize, spwsize
 
 
 #pragma once

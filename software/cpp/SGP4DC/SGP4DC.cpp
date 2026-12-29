@@ -28,7 +28,7 @@
 *                           original version
 * -------------------------------------------------------------------------- - */
 
-#include "sgp4DC.h"
+#include "SGP4DC.h"
 
 
 namespace SGP4DC 
@@ -418,26 +418,26 @@ solution.
 		)
 	{
 		char longstr1[130], longstr1a[130], longstr2[130];
-		char intldesg[11];  // classification
+		char intldesg[11] = "testsat";  // classification
 		char bstarstr[18], bstarexp, *ptr;
 		double rad;
 		const double xpdotp = 1440.0 / (2.0 *pi);  // 229.1831180523293
 		rad = 180.0 / pi;
-		strcpy_s(intldesg, "testsat");
 
 		// -------------------- write out tle format of data ----------------------
 		// may need to do some of these...
 		// added %1c and classification here was N before, 
 		// changed intldesg to 7 from 10 characters, added 3 spaces after %7s to align columns, 
 		// changed epochdays to %11.8lf and added a leading 0
-		sprintf_s(longstr1, "1 %5sU%8s  %02i%12.8lf  .00000000  00000-0 ",
-			satrec.satnum, intldesg, satrec.epochyr-2000, satrec.epochdays);
+		snprintf(longstr1, sizeof(longstr1), "1 %5sU%8s  %02i%12.8lf  .00000000  00000-0 ",
+			satrec.satnumStr, intldesg, satrec.epochyr-2000, satrec.epochdays);
 
-		sprintf_s(longstr1a, "%8.4e 0   1\n", satrec.bstar);
+		snprintf(longstr1a, sizeof(longstr1a), "%8.4e 0   1\n", satrec.bstar);
 		ptr = strchr(longstr1a, 'e');
 		bstarexp = longstr1a[ptr - longstr1a + 3];
-		sprintf_s(longstr1a, "%8.4e 0   1\n", satrec.bstar*1000.0);
-		strncpy_s(bstarstr, longstr1a, 6);
+		snprintf(longstr1a, sizeof(longstr1a), "%8.4e 0   1\n", satrec.bstar*1000.0);
+		memcpy(bstarstr, longstr1a, 6);
+		bstarstr[6] = '\0';
 
 		// now do the second line
 		if (satrec.inclo < 0.0)
@@ -449,8 +449,8 @@ solution.
 		if (satrec.mo < 0.0)
 			satrec.mo = 2.0 * pi + satrec.mo;
 		// use the '0' in the format to get left filling zeros
-		sprintf_s(longstr2, "2 %5s %08.4lf%9.4lf %07.0lf %8.4lf %8.4lf %11.8lf 00000\n",
-			satrec.satnum, satrec.inclo * rad, satrec.nodeo * rad,
+		snprintf(longstr2, sizeof(longstr2), "2 %5s %08.4lf%9.4lf %07.0lf %8.4lf %8.4lf %11.8lf 00000\n",
+			satrec.satnumStr, satrec.inclo * rad, satrec.nodeo * rad,
 			satrec.ecco * 10000000.0, satrec.argpo * rad, satrec.mo * rad, satrec.no_unkozai * xpdotp);
 
 		//     printf("%s%s%s", longstr1,bstarstr, bstarexp);
@@ -690,14 +690,15 @@ solution.
 			// set misc variables
 			//whichconst = wgs72;
 			//opsmode = 'a';
-			strncpy_s(satrec.satnum, "88888", 5 * sizeof(char));
+			satrec.satnum = 88888;
+			memcpy(satrec.satnumStr, "88888", sizeof("88888"));
 			satrec.nddot = 0.00000e0;
 			satrec.bstar = 0.001;
 			satrec.ndot = 0.000001;
 			satrec.elnum = 1;
 			satrec.revnum = 100;
 			satrec.classification = 'U';
-			strncpy_s(satrec.intldesg, "          ", 11 * sizeof(char));
+			memcpy(satrec.intldesg, "          ", sizeof("          "));
 			satrec.ephtype = 0;
 
 			// no_kozai is the converted mean motion in revs/day in the TLE
@@ -1464,7 +1465,7 @@ solution.
 
 		// ---------------- initialize the orbit at sgp4epoch --------------------
 		if (proptype == 's')
-			SGP4Funcs::sgp4init(whichconst, satrec.operationmode, satrec.satnum, satrec.jdsatepoch - 2433281.5, satrec.bstar,
+			SGP4Funcs::sgp4init(whichconst, satrec.operationmode, satrec.satnumStr, satrec.jdsatepoch - 2433281.5, satrec.bstar,
 			    satrec.ndot, satrec.nddot, satrec.ecco, satrec.argpo, satrec.inclo, satrec.mo, satrec.no_kozai,
 			    satrec.nodeo, satrec);
 		
@@ -1766,7 +1767,7 @@ solution.
 			if (proptype == 's')
 			{
 				state2satrec(xnom, jd, jdf, statetype, statesize, MathTimeLib::eTo, satrec);
-				SGP4Funcs::sgp4init(whichconst, satrec.operationmode, satrec.satnum, satrec.jdsatepoch - 2433281.5, satrec.bstar,
+				SGP4Funcs::sgp4init(whichconst, satrec.operationmode, satrec.satnumStr, satrec.jdsatepoch - 2433281.5, satrec.bstar,
 					satrec.ndot, satrec.nddot, satrec.ecco, satrec.argpo, satrec.inclo, satrec.mo, satrec.no_kozai,
 					satrec.nodeo, satrec);
 			}

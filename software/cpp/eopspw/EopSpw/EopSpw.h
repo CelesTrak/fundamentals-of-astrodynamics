@@ -31,7 +31,7 @@
 #include <stdlib.h>
 #include <string>
 
-#include "D:/Codes/LIBRARY/CPP/Libraries/MathTimeLib/MathTimeLib/MathTimeLib.h"  // pi, infinite, undefined
+#include "../../mathtimelib/MathTimeLib/MathTimeLib.h"  // pi, infinite, undefined
 
 
 /*    *****************************************************************

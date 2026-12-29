@@ -5365,7 +5365,8 @@ namespace AstroLib
 			xnewsqrd, znew, p, c2new, c3new, dtnew, rdotv, a, dtsec,
 			alpha, sme, period, s, w, temp,
 			magro, magvo, magh, magr, magv;
-		char show, errork[10];
+		char show;
+		const char *errork;
 		show = 'n';
 		double small, halfpi;
 
@@ -5386,7 +5387,7 @@ namespace AstroLib
 		ktr = 0;
 		xold = 0.0;
 		znew = 0.0;
-		strcpy_s(errork, "      ok");
+		errork = "      ok";
 		dtsec = dtseco;
 		mulrev = 0;
 
@@ -5493,7 +5494,7 @@ namespace AstroLib
 
 			if (ktr >= numiter)
 			{
-				strcpy_s(errork, "knotconv");
+				errork = "knotconv";
 				printf("not converged in %2i iterations \n", numiter);
 				for (i = 0; i < 3; i++)
 				{
@@ -5518,7 +5519,7 @@ namespace AstroLib
 				magv = MathTimeLib::mag(v);
 				temp = f * gdot - fdot * g;
 				if (fabs(temp - 1.0) > 0.00001)
-					strcpy_s(errork, "fandg");
+					errork = "fandg";
 
 				if (show == 'y')
 				{
@@ -7404,7 +7405,7 @@ namespace AstroLib
 			&jpldearr[i].rsun[1], &jpldearr[i].rsun[2], &jpldearr[i].rsmag, &rs2,
 			&jpldearr[i].rmoon[0], &jpldearr[i].rmoon[1], &jpldearr[i].rmoon[2]);
 #else
-		sscanf_s(longstr, "%i %i %i %lf %lf %lf %lf %lf %lf %lf %lf ",
+		sscanf(longstr, "%i %i %i %lf %lf %lf %lf %lf %lf %lf %lf ",
 			&jpldearr[i].year, &jpldearr[i].mon, &jpldearr[i].day, &jpldearr[i].rsun[0],
 			&jpldearr[i].rsun[1], &jpldearr[i].rsun[2], &jpldearr[i].rsmag, &rs2,
 			&jpldearr[i].rmoon[0], &jpldearr[i].rmoon[1], &jpldearr[i].rmoon[2]);
@@ -8183,7 +8184,11 @@ namespace AstroLib
 			}
 		}
 		printf("input r2 ");
+#ifdef _MSC_VER
 		scanf_s("%lf\n", &bigr2);
+#else
+		scanf("%lf", &bigr2);
+#endif
 
 		/* ------------- solve matrix with u2 better known -------------- */
 		u = muc / (bigr2 * bigr2 * bigr2);
@@ -9040,7 +9045,7 @@ namespace AstroLib
 		nrev = 0;
 		tbi = 0.0;
 
-		int err = fopen_s(&outfile, "fArgs[3]:/Codes/LIBRARY/CPP/Libraries/ast2Body/test2body.out", "w");
+		outfile = stdout;
 
 		/* ----------- propagate target forward in time ----------------- */
 		switch (kind)

@@ -21,11 +21,11 @@
 #include <vector>
 #include <ctime> // timing 
 
-#include "D:/Codes/LIBRARY/CPP/Libraries/MathTimeLib/MathTimeLib/MathTimeLib.h"  // pi, twopi, edirection
-#include "D:/Codes/LIBRARY/CPP/Libraries/AstroLib/AstroLib/AstroLib.h"  // re, mu, jpldedata, equintype
-#include "D:/Codes/LIBRARY/CPP/Libraries/eopspw/eopspw/eopspw.h"  // eopdata, spwdata, eopsize, spwsize
-#include "D:/Codes/LIBRARY/CPP/Libraries/SGP4/SGP4/SGP4.h"  // gravconsttype, elsetrec, SGP4Version
-#include "D:/Codes/LIBRARY/CPP/Libraries/SGP4DC/SGP4DC/SGP4DC.h"  // obsrec, senrec, WGS72MU, SGP4DCVersion
+#include "../../mathtimelib/MathTimeLib/MathTimeLib.h"  // pi, twopi, edirection
+#include "../../astrolib/AstroLib/AstroLib.h"  // re, mu, jpldedata, equintype
+#include "../../eopspw/EopSpw/EopSpw.h"  // eopdata, spwdata, eopsize, spwsize
+#include "../../SGP4/SGP4/SGP4.h"  // gravconsttype, elsetrec, SGP4Version
+#include "../../SGP4DC/SGP4DC.h"  // obsrec, senrec, WGS72MU, SGP4DCVersion
 
 #pragma once
 
@@ -50,6 +50,8 @@ const int gravsize = 2202; // 2202
 
 namespace astPert
 {
+	void initGravityField(std::string fname, char normal, std::vector<gravityModelData>& gravData);
+
 	// in mathtimelib:
 //#define mu          (3.986004415e5)  /* kg3/s2 */
 //#define	re          (6378.1363)  // km

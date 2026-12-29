@@ -76,7 +76,7 @@ namespace EopSpw
 #ifdef _MSC_VER
 		fopen_s(&infile, (EopLoc+"nut80.dat").c_str(), "r");
 #else
-		infile = fopen(EopLoc, "r");
+		infile = fopen((EopLoc+"nut80.dat").c_str(), "r");
 #endif
 
 		for (i = 0; i < 106; i++)
@@ -206,7 +206,7 @@ namespace EopSpw
 #ifdef _MSC_VER
 		fopen_s(&infile, (EopLoc + "iau06xtab5.2.a.dat").c_str(), "r");
 #else
-		infile = fopen(EopLoc, "r");
+		infile = fopen((EopLoc + "iau06xtab5.2.a.dat").c_str(), "r");
 #endif
 		// read header lines
 		fgets(longstr1, 160, infile);
@@ -237,7 +237,7 @@ namespace EopSpw
 #ifdef _MSC_VER
 		fopen_s(&infile, (EopLoc + "iau06ytab5.2.b.dat").c_str(), "r");
 #else
-		infile = fopen(EopLoc, "r");
+		infile = fopen((EopLoc + "iau06ytab5.2.b.dat").c_str(), "r");
 #endif
 		// read header lines
 		fgets(longstr1, 160, infile);
@@ -268,7 +268,7 @@ namespace EopSpw
 #ifdef _MSC_VER
 		fopen_s(&infile, (EopLoc + "iau06stab5.2.d.dat").c_str(), "r");
 #else
-		infile = fopen(EopLoc, "r");
+		infile = fopen((EopLoc + "iau06stab5.2.d.dat").c_str(), "r");
 #endif
 		// read header lines
 		fgets(longstr1, 160, infile);
@@ -299,7 +299,7 @@ namespace EopSpw
 #ifdef _MSC_VER
 		fopen_s(&infile, (EopLoc + "iau06ansofa.dat").c_str(), "r");
 #else
-		infile = fopen(EopLoc, "r");
+		infile = fopen((EopLoc + "iau06ansofa.dat").c_str(), "r");
 #endif
 		// read header lines
 		fgets(longstr1, 160, infile);
@@ -328,7 +328,7 @@ namespace EopSpw
 #ifdef _MSC_VER
 		fopen_s(&infile, (EopLoc + "iau06anplsofa.dat").c_str(), "r");
 #else
-		infile = fopen(EopLoc, "r");
+		infile = fopen((EopLoc + "iau06anplsofa.dat").c_str(), "r");
 #endif
 		// read header lines
 		fgets(longstr1, 160, infile);
@@ -363,7 +363,7 @@ namespace EopSpw
 #ifdef _MSC_VER
 		fopen_s(&infile, (EopLoc + "iau06nlontab5.3.a.dat").c_str(), "r");
 #else
-		infile = fopen(EopLoc, "r");
+		infile = fopen((EopLoc + "iau06nlontab5.3.a.dat").c_str(), "r");
 #endif
 		// read header lines
 		fgets(longstr1, 160, infile);
@@ -395,7 +395,7 @@ namespace EopSpw
 #ifdef _MSC_VER
 		fopen_s(&infile, (EopLoc + "iau06nobltab5.3.b.dat").c_str(), "r");
 #else
-		infile = fopen(EopLoc, "r");
+		infile = fopen((EopLoc + "iau06nobltab5.3.b.dat").c_str(), "r");
 #endif
 		// read header lines
 		fgets(longstr1, 160, infile);
@@ -429,7 +429,7 @@ namespace EopSpw
 #ifdef _MSC_VER
 		fopen_s(&infile, (EopLoc + "iau06gsttab5.2.e.dat").c_str(), "r");
 #else
-		infile = fopen(EopLoc, "r");
+		infile = fopen((EopLoc + "iau06gsttab5.2.e.dat").c_str(), "r");
 #endif
 		// read header lines
 		fgets(longstr1, 160, infile);
@@ -493,7 +493,7 @@ namespace EopSpw
 		FILE *infile;
 		char longstr[170];
 		char str[9], blk[27];
-		long int numrecsobs, numrecspred, i, year, mon, day;
+		int numrecsobs, numrecspred, i, year, mon, day;
 		int filelen = 170;
 		double jd, jdFrac;
 
@@ -503,7 +503,7 @@ namespace EopSpw
 #ifdef _MSC_VER
 		fopen_s(&infile, infilename.c_str(), "r");
 #else
-		infile = fopen(infilename, "r");
+		infile = fopen(infilename.c_str(), "r");
 #endif
 		// find beginning of data
 		i = 0;
@@ -513,7 +513,7 @@ namespace EopSpw
 #ifdef _MSC_VER
 			strncpy_s(str, &longstr[13], 6);
 #else
-			strncpy(str, &longstr[13]);
+			strncpy(str, &longstr[13], 6);
 #endif
 			str[6] = '\0';
 			i = i + 1;
@@ -688,7 +688,7 @@ namespace EopSpw
 #ifdef _MSC_VER
 		fopen_s(&infile, infilename.c_str(), "r");
 #else
-		infile = fopen(infilename, "r");
+		infile = fopen(infilename.c_str(), "r");
 #endif		// comment these, then run testcoord option 7 to create file. then
 		// uncomment these to read the two files and put in the record.
 		//       infile1 = fopen( "eoppn1.txt", "r");
@@ -705,7 +705,7 @@ namespace EopSpw
 #ifdef _MSC_VER
 			strncpy_s(str, &longstr[13], 6);
 #else
-			strncpy(str, &longstr[13]);
+			strncpy(str, &longstr[13], 6);
 #endif
 			str[6] = '\0';
 			i = i + 1;
