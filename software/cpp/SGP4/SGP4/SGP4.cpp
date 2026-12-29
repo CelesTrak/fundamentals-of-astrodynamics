@@ -2218,8 +2218,12 @@ namespace SGP4Funcs
 				longstr2[j] = '0';
 		if (longstr1[62] == ' ')
 			longstr1[62] = '0';
-		if (longstr1[68] == ' ')
-			longstr1[68] = '0';
+		// the checksum is col 69 of both lines. end line 1 there and blank it on
+		// line 2 (which may have start/stop/step times after it), so the formatted
+		// reads don't add it on to elnum and revnum
+		longstr1[68] = '\0';
+		if (strlen(longstr2) > 68)
+			longstr2[68] = ' ';
 #ifdef _MSC_VER // chk if compiling in MSVS c++
 		sscanf_s(longstr1, "%2d %5s %1c %10s %2d %12lf %11lf %7lf %2d %7lf %2d %2d %6ld ",
 			&cardnumb, satrec.satnumStr, 6 * sizeof(char), &satrec.classification, sizeof(char), satrec.intldesg, 11 * sizeof(char), &satrec.epochyr,
