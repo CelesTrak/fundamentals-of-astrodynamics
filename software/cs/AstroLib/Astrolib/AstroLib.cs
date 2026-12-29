@@ -9168,8 +9168,7 @@ namespace AstroLibMethods
 
                 if (MathTimeLib.globals.show.Equals('y'))
                     outTextSum = "Laplace: bigr2=" + (bigr2c * astroConsts.re).ToString("0.0") + " km, "
-                    + nLaplaceRoots + " root(s) found"
-                    + (nLaplaceRoots > 1 ? " (occultation filter + largest-surviving pick)" : "");
+                    + chk3roots.Trim();
 
                 //if (bigr2c < 0.0 || bigr2c * astroConsts.re > 75000.0)
                 //    bigr2c = 40000.0 / astroConsts.re;  // simply set this to about GEO, allowing for less than that too. 
