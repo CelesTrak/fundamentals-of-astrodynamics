@@ -475,13 +475,16 @@ def rv2eq(
     af = ecc * np.cos(fr * omega + argp)
     ag = ecc * np.sin(fr * omega + argp)
 
-    # Get EQW node vector components
-    if fr > 0:
-        chi = np.tan(incl * 0.5) * np.sin(omega)
-        psi = np.tan(incl * 0.5) * np.cos(omega)
-    else:
-        chi = 1 / np.tan(incl * 0.5) * np.sin(omega)
-        psi = 1 / np.tan(incl * 0.5) * np.cos(omega)
+    # Get EQW node vector components from the angular momentum unit vector,
+    # which keeps precision for orbits near equatorial
+    h = np.cross(r, v)
+    w = h / np.linalg.norm(h)
+    chi = w[0] / (1 + fr * w[2])
+    psi = -w[1] / (1 + fr * w[2])
+    # Equatorial orbits have w[1] = 0; avoid returning -0.0, which atan2()
+    # would read as a node rotated by 180 deg
+    if psi == 0:
+        psi = 0.0
 
     # Determine mean longitude
     meanlon = fr * omega + argp + m
