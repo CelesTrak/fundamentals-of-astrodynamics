@@ -221,6 +221,22 @@ class TestEquinoctial:
         assert abs(truelon - np.pi / 4) < DEFAULT_TOL
         assert int(fr) == int(fr_exp)
 
+    @pytest.mark.parametrize("inclination", [np.radians(1e-5), np.pi - 1e-11])
+    def test_rv2eq_chi_psi_near_equatorial(self, inclination):
+        """chi and psi stay accurate from the angular momentum near equatorial."""
+        r = np.array([7000.0, 0.0, 0.0])
+        v = 7.4 * np.array([0.0, np.cos(inclination), np.sin(inclination)])
+
+        _, _, _, _, chi, psi, _, _, fr = fc.rv2eq(r, v)
+
+        w = np.cross(r, v)
+        w = w / np.linalg.norm(w)
+        chi_exp = w[0] / (1 + fr * w[2])
+        psi_exp = -w[1] / (1 + fr * w[2])
+
+        assert chi == pytest.approx(chi_exp, rel=1e-12, abs=1e-20)
+        assert psi == pytest.approx(psi_exp, rel=1e-12, abs=1e-20)
+
 
 class TestTopocentric:
     @pytest.fixture
